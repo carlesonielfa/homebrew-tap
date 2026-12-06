@@ -1,0 +1,88 @@
+# Updates Casks/isoboard.rb to the latest published isoboard release.
+#
+# The releases API's "latest" endpoint skips drafts and prereleases, so the
+# cask only moves once a release is published. The DMG checksum comes from the
+# asset digest GitHub records at upload, so nothing is downloaded.
+#
+# Start it by hand from the Actions tab after publishing a release; the daily
+# schedule picks up releases that were not followed by a manual run.
+name: Bump cask
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump-cask
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APP_REPO: carlesonielfa/isoboard-app
+      CASK: Casks/isoboard.rb
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find latest release
+        id: latest
+        run: |
+          set -euo pipefail
+          release=$(gh api "repos/$APP_REPO/releases/latest")
+          version=$(jq -r '.tag_name | ltrimstr("v")' <<< "$release")
+          asset="isoboard_${version}_aarch64.dmg"
+          digest=$(jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .digest' <<< "$release")
+          current=$(sed -nE 's/^  version "(.*)"$/\1/p' "$CASK")
+          if [ -z "$digest" ] || [ "${digest%%:*}" != sha256 ]; then
+            echo "::error::Release v$version has no sha256 digest for $asset"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha256=${digest#sha256:}" >> "$GITHUB_OUTPUT"
+          if [ "$version" = "$current" ]; then
+            echo "Cask already at $version"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Bumping cask from $current to $version"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update cask
+        if: steps.latest.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+          SHA256: ${{ steps.latest.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          sed -i -E \
+            -e "s/^  version \".*\"$/  version \"$VERSION\"/" \
+            -e "s/^  sha256 \".*\"$/  sha256 \"$SHA256\"/" \
+            "$CASK"
+          git diff
+
+      # brew audit needs a macOS runner for this cask, so check only what the
+      # bump changed: the cask still parses and the new DMG URL resolves.
+      - name: Check cask
+        if: steps.latest.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          set -euo pipefail
+          ruby -c "$CASK"
+          curl -fsSIL -o /dev/null \
+            "https://github.com/$APP_REPO/releases/download/v$VERSION/isoboard_${VERSION}_aarch64.dmg"
+
+      - name: Commit
+        if: steps.latest.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "isoboard $VERSION"
+          git push
