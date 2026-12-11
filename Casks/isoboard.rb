@@ -2,7 +2,7 @@ cask "isoboard" do
   version "1.3.0"
   sha256 "c98bf563898443be2e2640667bfb65815ccaa1dfe16a9f262cd81cb795e7b7b8"
 
-  url "https://github.com/carlesonielfa/isoboard-app/releases/download/v#{version}/isoboard_#{version}_aarch64.dmg",
+  url "https://github.com/carlesonielfa/isoboard-app/releases/download/v#{version}/isoboard_aarch64.dmg",
       verified: "github.com/carlesonielfa/isoboard-app/"
   name "isoboard"
   desc "Capture anything on your screen and paste it as rich text, tables and images"
