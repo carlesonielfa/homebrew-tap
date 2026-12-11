@@ -1,6 +1,6 @@
 cask "isoboard" do
-  version "1.3.0"
-  sha256 "c98bf563898443be2e2640667bfb65815ccaa1dfe16a9f262cd81cb795e7b7b8"
+  version "1.3.1"
+  sha256 "6f3ff6529674edb61b8378fa173dc9507387b3b9a24ef1bc5e24f9b6a93a8c31"
 
   url "https://github.com/carlesonielfa/isoboard-app/releases/download/v#{version}/isoboard_aarch64.dmg",
       verified: "github.com/carlesonielfa/isoboard-app/"
