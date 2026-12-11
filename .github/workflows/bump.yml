@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           release=$(gh api "repos/$APP_REPO/releases/latest")
           version=$(jq -r '.tag_name | ltrimstr("v")' <<< "$release")
-          asset="isoboard_${version}_aarch64.dmg"
+          asset="isoboard_aarch64.dmg"
           digest=$(jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .digest' <<< "$release")
           current=$(sed -nE 's/^  version "(.*)"$/\1/p' "$CASK")
           if [ -z "$digest" ] || [ "${digest%%:*}" != sha256 ]; then
@@ -75,7 +75,7 @@ jobs:
           set -euo pipefail
           ruby -c "$CASK"
           curl -fsSIL -o /dev/null \
-            "https://github.com/$APP_REPO/releases/download/v$VERSION/isoboard_${VERSION}_aarch64.dmg"
+            "https://github.com/$APP_REPO/releases/download/v$VERSION/isoboard_aarch64.dmg"
 
       - name: Commit
         if: steps.latest.outputs.changed == 'true'
